@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>문장 의미 단위 맞추기 (Part 2 - Ver 2.)</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+    }
+    .sentence-box {
+      margin-bottom: 50px;
+    }
+    .drop-zone {
+      display: inline-block;
+      padding: 8px 12px;
+      margin: 5px;
+      border: 3px solid #444;
+      border-radius: 6px;
+      min-width: 150px;
+      min-height: 30px;
+      background-color: #fff;
+      vertical-align: middle;
+    }
+    .chunk-box {
+      display: flex;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+    .chunk {
+      padding: 8px 12px;
+      margin: 5px;
+      background-color: #ffecb3;
+      border-radius: 6px;
+      border: 3px solid #444;
+      cursor: pointer;
+      user-select: none;
+    }
+    .chunk.selected {
+      background-color: #90caf9;
+    }
+    .score-btn, .reset-btn {
+      float: right;
+      margin-left: 10px;
+      padding: 6px 12px;
+      background-color: #1976d2;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .score-btn:hover, .reset-btn:hover {
+      background-color: #1565c0;
+    }
+    h2 {
+      margin-bottom: 40px;
+    }
+    p {
+      font-size: 24px;
+    }
+  </style>
+</head>
+<body>
+<h2>Drag and Tap: 문장 의미 단위 해석 맞추기 (Part 2 - Ver 2.)</h2>
+<div id="exercise-container"></div>
+<script>
+const textData = [
+  { id: 14, english: ["Do you have", "dry eyes", "or", "text neck?"], korean: ["당신은 가지고 있는가", "안구 건조증", "또는", "text neck을"] },
+  { id: 15, english: ["Smartphones can cause", "various health problems."], korean: ["스마트폰은 일으킬 수 있다", "다양한 건강상의 문제들을"] },
+  { id: 16, english: ["One example is", "dry eyes."], korean: ["한 가지 예가 ~이다", "안구 건조증"] },
+  { id: 17, english: ["When you look at your smartphone,", "you do not blink", "often."], korean: ["당신은 스마트폰을 볼 때", "당신은 눈을 깜박거리지 않는다", "자주"] },
+  { id: 18, english: ["Then", "your eyes will feel dry."], korean: ["그러면", "당신의 눈은 건조해질 것이다"] },
+  { id: 19, english: ["Another problem", "you can have", "is neck pain."], korean: ["또 다른 문제는", "당신이 가질 수 있는", "목 통증이다"] },
+  { id: 20, english: ["When you look down", "at your smartphone,", "the stress on your neck", "increases."], korean: ["당신이 내려다볼 때", "스마트폰을", "목에 가해지는 압박이", "증가한다"] },
+  { id: 21, english: ["Too much use of your smartphone,", "for example,", "too much texting,", "can cause", "neck pain."], korean: ["너무 많은 사용은", "너의 스마트폰의", "예를 들어", "너무 많이 문자를 하는 것은", "일으킬 수 있다", "목 통증을"] },
+  { id: 22, english: ["We call", "this", "text neck."], korean: ["우리는 부른다", "이것을", "text neck이라고"] },
+  { id: 23, english: ["Here are some tips", "for these problems."], korean: ["여기에 몇 가지 조언이 있다", "이런 문제들을 위한"] }
+];
+
+let selectedChunk = null;
+
+function shuffle(array) {
+  for (let i = array.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [array[i], array[j]] = [array[j], array[i]];
+  }
+  return array;
+}
+
+function createSentenceBox({ id, english, korean }) {
+  const container = document.createElement("div");
+  container.className = "sentence-box";
+
+  const title = document.createElement("p");
+  title.innerHTML = `<strong>${id}. ${english.join(" / ")}</strong>`;
+  container.appendChild(title);
+
+  english.forEach(eng => {
+    const zone = document.createElement("div");
+    zone.className = "drop-zone";
+    zone.setAttribute("data-answer", eng);
+    zone.addEventListener("click", () => {
+      if (!zone.textContent && selectedChunk) {
+        zone.textContent = selectedChunk.textContent;
+        zone.setAttribute("data-dropped", selectedChunk.dataset.text);
+        zone.style.backgroundColor = "#e1f5fe";
+        selectedChunk.remove();
+        selectedChunk = null;
+      }
+    });
+    container.appendChild(zone);
+  });
+
+  const chunkBox = document.createElement("div");
+  chunkBox.className = "chunk-box";
+  shuffle([...korean]).forEach(kor => {
+    const engKey = english[korean.indexOf(kor)] || kor;
+    const chunk = document.createElement("div");
+    chunk.className = "chunk";
+    chunk.textContent = kor;
+    chunk.dataset.text = engKey;
+    chunk.addEventListener("click", () => {
+      if (selectedChunk) selectedChunk.classList.remove("selected");
+      selectedChunk = chunk;
+      chunk.classList.add("selected");
+    });
+    chunkBox.appendChild(chunk);
+  });
+  container.appendChild(chunkBox);
+
+  const scoreBtn = document.createElement("button");
+  scoreBtn.className = "score-btn";
+  scoreBtn.textContent = "채점";
+  scoreBtn.addEventListener("click", () => {
+    container.querySelectorAll(".drop-zone").forEach(zone => {
+      const expected = zone.getAttribute("data-answer");
+      const actual = zone.getAttribute("data-dropped");
+      if (actual === expected) {
+        zone.style.borderColor = "green";
+      } else {
+        zone.style.borderColor = "red";
+      }
+    });
+  });
+  container.appendChild(scoreBtn);
+
+  const resetBtn = document.createElement("button");
+  resetBtn.className = "reset-btn";
+  resetBtn.textContent = "초기화";
+  resetBtn.addEventListener("click", () => location.reload());
+  container.appendChild(resetBtn);
+
+  document.getElementById("exercise-container").appendChild(container);
+}
+
+textData.forEach(createSentenceBox);
+</script>
+</body>
+</html>
